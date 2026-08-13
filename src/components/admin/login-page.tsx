@@ -28,7 +28,7 @@ export function LoginPage() {
   useEffect(() => {
     fetch('/api/discover/setup')
       .then((r) => r.json())
-      .then((data) => setNeedsSetup(data.needsSetup))
+      .then((data) => setNeedsSetup(data.setupRequired ?? false))
       .catch(() => setNeedsSetup(false))
   }, [])
 
@@ -71,15 +71,17 @@ export function LoginPage() {
       return
     }
 
-    if (setupPassword.length < 8) {
-      toast.error('Password must be at least 8 characters')
+    if (setupPassword.length < 10) {
+      toast.error('Password must be at least 10 characters')
       return
     }
 
-    const hasLetter = /[a-zA-Z]/.test(setupPassword)
+    const hasUpper = /[A-Z]/.test(setupPassword)
+    const hasLower = /[a-z]/.test(setupPassword)
     const hasNumber = /[0-9]/.test(setupPassword)
-    if (!hasLetter || !hasNumber) {
-      toast.error('Password must contain both letters and numbers')
+    const hasSpecial = /[^A-Za-z0-9]/.test(setupPassword)
+    if (!hasUpper || !hasLower || !hasNumber || !hasSpecial) {
+      toast.error('Password needs uppercase, lowercase, number, and special character (!@#$%...)')
       return
     }
 
@@ -198,7 +200,7 @@ export function LoginPage() {
                     <Input
                       id="setup-password"
                       type={showSetupPassword ? 'text' : 'password'}
-                      placeholder="Min 8 chars, letters + numbers"
+                      placeholder="Min 10 chars, upper+lower+number+special"
                       value={setupPassword}
                       onChange={(e) => setSetupPassword(e.target.value)}
                       required
