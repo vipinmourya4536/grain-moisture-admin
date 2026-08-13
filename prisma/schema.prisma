@@ -1,0 +1,50 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model DiscoverCategory {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  icon        String   @default("circle-dot")
+  order       Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  contents    DiscoverContent[]
+}
+
+model DiscoverContent {
+  id           String   @id @default(cuid())
+  title        String
+  description  String   @default("")
+  thumbnail    String?
+  youtubeUrl   String?
+  youtubeId    String?
+  categoryId   String?
+  category     DiscoverCategory? @relation(fields: [categoryId], references: [id])
+  tags         String   @default("")
+  language     String   @default("en")
+  featured     Boolean  @default(false)
+  status       String   @default("DRAFT")
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  publishedAt  DateTime?
+}
