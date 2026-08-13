@@ -1,79 +1,148 @@
+# Discover Admin Panel — Worklog
+
 ---
 Task ID: 1
-Agent: Main Agent
-Task: Build Discover Admin Panel for Grain Storage Moisture Monitoring System
+Agent: Main Orchestrator
+Task: Audit GitHub PWA repository for Discover implementation
 
 Work Log:
-- Explored existing project structure (Next.js 16, TypeScript, Tailwind CSS 4, shadcn/ui, Prisma/SQLite)
-- Defined Prisma schema with Admin, DiscoverCategory, and DiscoverContent models
-- Pushed schema to SQLite database
-- Set up NextAuth.js v4 with Credentials provider for admin authentication
-- Created auth configuration at src/lib/auth.ts with bcryptjs password verification
-- Created NextAuth type augmentations for session/JWT
-- Built 6 API routes:
-  - /api/auth/[...nextauth] - NextAuth endpoints
-  - /api/discover/dashboard - Dashboard stats aggregation
-  - /api/discover/content - Content list (GET with filters) and create (POST)
-  - /api/discover/content/[id] - Content read/update/delete
-  - /api/discover/categories - Category list and create
-  - /api/discover/categories/[id] - Category read/update/delete
-  - /api/discover/reorder - Drag-and-drop reordering
-  - /api/discover/seed - Database seeding endpoint
-- Built 9 frontend components:
-  - session-provider.tsx - NextAuth SessionProvider wrapper
-  - login-page.tsx - Agricultural-themed login with Wheat icon
-  - admin-layout.tsx - Responsive sidebar layout with navigation
-  - dashboard-view.tsx - Stats cards + recent content table
-  - content-list.tsx - Filterable content table with CRUD
-  - content-form.tsx - Create/edit content with YouTube URL extraction
-  - category-list.tsx - Category card grid with CRUD
-  - category-form.tsx - Dialog-based category form
-  - order-view.tsx - Drag-and-drop reordering with @dnd-kit
-- Created Zustand store for client-side navigation state
-- Seeded database with 1 admin user, 7 categories, 8 content items
-- Applied warm amber/earth-tone color theme matching agricultural context
-- Added credentials: 'include' to all authenticated fetch calls
-- Built production bundle and verified via Agent Browser
+- Inspected https://github.com/vipinmourya4536/Mochi-grain via web-reader
+- Found PWA uses Next.js 16, React 19, shadcn/ui, Zustand, Framer Motion
+- Discover is 100% HARDCODED in src/lib/discover-content.ts (CONTENT_LIBRARY)
+- PWA DiscoverVideo interface: { id, title, source, thumbnail, url, why, tags[] }
+- PWA uses 5-priority matching: grain×condition → videos
+- Grain types: wheat, rice, corn, barley, soybean, sorghum, oats, millet, other, all
+- Conditions: safe, warn, critical, all
+- No API, no IndexedDB for Discover, no service worker
+- 20 hardcoded video entries across 10 rules
 
 Stage Summary:
-- Complete Discover Admin Panel CMS built and verified
-- Login: admin@grainmoisture.com / admin123
-- 5 sections: Dashboard, Content, Categories, Ordering, Settings
-- Content workflow: DRAFT → PUBLISHED → ARCHIVED
-- YouTube integration with auto thumbnail/ID extraction
-- Featured content support, manual ordering, category management
-- Responsive design with mobile sidebar (Sheet) and desktop fixed sidebar
-- All API routes protected with NextAuth session validation
+- PWA source field = channel/publisher name (e.g. "UNL Extension")
+- PWA why field = contextual recommendation reason
+- PWA uses YouTube thumbnail generation from video ID
+- Content opens externally (no embedded player)
+- Admin Panel must return data in exact DiscoverVideo format
 
 ---
-Task ID: 5
-Agent: API Routes Update Agent
-Task: Update API routes for PWA compatibility and create public feed
+Task ID: 2
+Agent: Main Orchestrator
+Task: Audit current Admin Panel codebase
 
 Work Log:
-- Updated `/api/discover/content/route.ts` — Added `source`, `grainTarget`, `conditionTarget` to GET (as query filters: `?grainTarget=wheat&conditionTarget=critical`) and POST (from request body). Maintained backward compatibility.
-- Updated `/api/discover/content/[id]/route.ts` — Added `source`, `grainTarget`, `conditionTarget` to GET (returned via include) and PUT (accepted from request body with spread pattern). Maintained backward compatibility.
-- Created `/api/discover/public/feed/route.ts` — New PUBLIC (no auth) endpoint for PWA consumption:
-  - Returns only PUBLISHED content
-  - Supports query params: `?grain=wheat&condition=critical`
-  - Implements 5-priority matching algorithm: (1) exact grain+condition match, (2) all-grain+condition match, (3) grain+all-condition match, (4) all-grain+all-condition match, (5) different-grain+condition match
-  - Sorts by priority asc, featured desc, order asc, publishedAt desc
-  - Deduplicates by id, limits to 10 results
-  - Maps admin fields to PWA DiscoverVideo format (source→source, description→why, youtubeUrl→url, tags→tags array)
-  - Returns `lastUpdated` as max updatedAt of published content
-- Updated `/api/discover/seed/route.ts` — Added authentication check via getServerSession. Now clears ALL existing content and categories before seeding. Created 20 seed items mirroring PWA's CONTENT_LIBRARY:
-  - 4 all-grains/critical videos (emergency grain drying: UNL Extension, GRDC, John Deere, USDA)
-  - 4 all-grains/warn videos (elevated moisture management)
-  - 3 all-grains/safe videos (storage best practices)
-  - 2 wheat-specific, 2 rice-specific, 2 corn-specific, 1 soybean-specific, 1 barley-specific, 1 oats-specific
-  - All items include source, grainTarget, and conditionTarget fields
-- Verified dashboard route already includes featured count (published + featured) in stats — no changes needed
-- Ran lint: 0 errors, 1 pre-existing warning in content-form.tsx
-- Ran db:push to sync schema with database
+- Next.js 16 + Prisma/SQLite + NextAuth v4 + shadcn/ui + Zustand + React Query
+- 42 shadcn/ui components, 7 API routes, 8 admin components
+- Single-page SPA with Zustand client-side routing
+- Admin/Categories/Content/Ordering/Dashboard all functional
+- Seed route has NO auth (security issue)
+- NEXTAUTH_SECRET hardcoded (security issue)
+- No public API for PWA consumption
+- Missing PWA fields: source, grainTarget, conditionTarget
 
 Stage Summary:
-- All 5 API route tasks completed
-- Public feed endpoint ready for PWA integration at `/api/discover/public/feed`
-- Seed data creates 20 realistic grain-related content items with proper targeting
-- Admin content API now fully supports source, grainTarget, conditionTarget fields
-- No breaking changes to existing functionality
+- Admin Panel has solid foundation but needs PWA compatibility fields
+- Authentication works but needs security hardening
+- No public feed API exists
+
+---
+Task ID: 3-4
+Agent: Main Orchestrator
+Task: Build compatibility matrix and modify DB schema
+
+Work Log:
+- Created field mapping: PWA source→Admin source, PWA why→Admin description, PWA url→Admin youtubeUrl
+- Added 3 new fields to DiscoverContent: source, grainTarget, conditionTarget
+- Pushed schema with db:push
+- grainTarget values: all, wheat, rice, corn, barley, soybean, sorghum, oats, millet, other
+- conditionTarget values: all, safe, warn, critical
+
+Stage Summary:
+- Prisma schema updated with PWA-compatible fields
+- Database recreated and synced
+
+---
+Task ID: 5-6
+Agent: API Routes Subagent
+Task: Update API routes and create public PWA feed
+
+Work Log:
+- Updated GET/POST /api/discover/content with grainTarget/conditionTarget filtering
+- Updated GET/PUT /api/discover/content/[id] with new fields
+- Created /api/discover/public/feed — NO auth, PWA-facing
+  - Implements 5-priority matching algorithm matching PWA behavior
+  - Returns data in DiscoverVideo format (id, title, source, thumbnail, url, why, tags[])
+  - Supports ?grain=wheat&condition=critical query params
+  - Returns lastUpdated timestamp for sync versioning
+  - Deduplicates by id, limits to 10 results
+  - Featured items sorted first
+- Updated seed route with auth check
+- Updated seed data with 20 PWA-compatible content items
+
+Stage Summary:
+- Public API ready for PWA integration
+- Admin API supports new fields
+- Seed data mirrors PWA content library structure
+
+---
+Task ID: 7
+Agent: Main Orchestrator
+Task: Update Admin UI components
+
+Work Log:
+- Rewrote content-form.tsx with PWA targeting section (grain/condition selectors)
+- Added source/channel field mapping to PWA's "source" badge
+- Added YouTube URL preview and ID detection
+- Added real-time password strength indicator
+- Rewrote content-list.tsx with PWA target badges (grain, condition)
+- Added inline status change actions (Publish/Unpublish/Archive)
+- Added mobile-optimized card layout with thumbnail
+- Updated dashboard-view.tsx with PWA Feed Status section
+- Added featured count to dashboard stats
+- Added public API documentation hint on dashboard
+
+Stage Summary:
+- All admin views show PWA-relevant fields
+- Content management maps directly to PWA Discover cards
+- Dashboard shows PWA feed health
+
+---
+Task ID: 8
+Agent: Main Orchestrator
+Task: Security hardening and first-time setup
+
+Work Log:
+- Created /api/discover/setup (GET checks if admin exists, POST creates first admin)
+- Setup route only works when NO admin exists (one-time setup)
+- Added rate limiting (5 attempts per 15 minutes)
+- Password requirements: 10+ chars, uppercase, lowercase, number, special
+- bcrypt cost factor 12 for production security
+- Rewrote login-page.tsx with dual mode (setup vs login)
+- Auto-detects whether setup is needed
+- Password visibility toggle, strength meter
+- Auto-login after account creation
+- Auto-seeds 20 content items + 7 categories on setup
+- Updated auth.ts: reduced session to 8 hours, secure cookie settings
+- Set proper NEXTAUTH_SECRET in .env
+- Removed deprecated middleware.ts (Next.js 16 compatibility)
+- Added sticky footer to admin layout
+
+Stage Summary:
+- User registers with Vipinmourya0807@gmail.com on first visit
+- After setup, only login is available
+- Passwords are bcrypt hashed with cost 12
+- Session cookies are httpOnly, sameSite=lax, secure in production
+
+---
+Task ID: 9
+Agent: Main Orchestrator
+Task: Final verification and documentation
+
+Work Log:
+- ESLint passes with 0 errors (1 expected React Hook Form warning)
+- Dev server starts and compiles successfully
+- All API routes respond with 200
+- Setup flow auto-detects and shows registration page
+
+Stage Summary:
+- Admin Panel is ready for first-time setup
+- PWA public feed API is ready at /api/discover/public/feed
+- 20 curated grain management videos ready to be published

@@ -14,9 +14,15 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null
 
+        const email = credentials.email.trim().toLowerCase()
+
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          return null
+        }
+
         try {
           const admin = await db.admin.findUnique({
-            where: { email: credentials.email },
+            where: { email },
           })
 
           if (!admin) return null
@@ -38,7 +44,10 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: "jwt",
-    maxAge: 24 * 60 * 60,
+    maxAge: 24 * 60 * 60, // 24 hours
+  },
+  pages: {
+    signIn: "/",
   },
   callbacks: {
     async jwt({ token, user }) {
@@ -56,5 +65,5 @@ export const authOptions: NextAuthOptions = {
       return session
     },
   },
-  secret: process.env.NEXTAUTH_SECRET || "discover-admin-secret-key-change-in-production",
+  secret: process.env.NEXTAUTH_SECRET,
 }

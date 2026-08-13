@@ -118,10 +118,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen flex bg-stone-50">
+    <div className="min-h-screen flex flex-col bg-stone-50">
       {/* Desktop Sidebar */}
       {!isMobile && (
-        <aside className="hidden md:flex w-64 flex-col border-r border-amber-200/50 bg-white">
+        <aside className="hidden md:flex w-64 flex-col border-r border-amber-200/50 bg-white shrink-0">
           <SidebarContent />
         </aside>
       )}
@@ -153,6 +153,23 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           {children}
         </div>
       </main>
+
+      {/* Sticky Footer */}
+      <footer className="mt-auto border-t border-amber-100 bg-white/80 backdrop-blur-sm">
+        <div className="px-4 md:px-6 lg:px-8 py-3 max-w-7xl mx-auto flex items-center justify-between">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Wheat className="h-3.5 w-3.5 text-amber-500" />
+            <span>Discover Admin Panel</span>
+            <span className="text-amber-300">·</span>
+            <span>Grain Moisture Monitor</span>
+          </div>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <span className="hidden sm:inline">Secure Admin Panel</span>
+            <span className="hidden sm:inline text-amber-300">·</span>
+            <span>© {new Date().getFullYear()}</span>
+          </div>
+        </div>
+      </footer>
     </div>
   )
 }
