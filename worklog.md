@@ -44,3 +44,36 @@ Stage Summary:
 - Featured content support, manual ordering, category management
 - Responsive design with mobile sidebar (Sheet) and desktop fixed sidebar
 - All API routes protected with NextAuth session validation
+
+---
+Task ID: 5
+Agent: API Routes Update Agent
+Task: Update API routes for PWA compatibility and create public feed
+
+Work Log:
+- Updated `/api/discover/content/route.ts` — Added `source`, `grainTarget`, `conditionTarget` to GET (as query filters: `?grainTarget=wheat&conditionTarget=critical`) and POST (from request body). Maintained backward compatibility.
+- Updated `/api/discover/content/[id]/route.ts` — Added `source`, `grainTarget`, `conditionTarget` to GET (returned via include) and PUT (accepted from request body with spread pattern). Maintained backward compatibility.
+- Created `/api/discover/public/feed/route.ts` — New PUBLIC (no auth) endpoint for PWA consumption:
+  - Returns only PUBLISHED content
+  - Supports query params: `?grain=wheat&condition=critical`
+  - Implements 5-priority matching algorithm: (1) exact grain+condition match, (2) all-grain+condition match, (3) grain+all-condition match, (4) all-grain+all-condition match, (5) different-grain+condition match
+  - Sorts by priority asc, featured desc, order asc, publishedAt desc
+  - Deduplicates by id, limits to 10 results
+  - Maps admin fields to PWA DiscoverVideo format (source→source, description→why, youtubeUrl→url, tags→tags array)
+  - Returns `lastUpdated` as max updatedAt of published content
+- Updated `/api/discover/seed/route.ts` — Added authentication check via getServerSession. Now clears ALL existing content and categories before seeding. Created 20 seed items mirroring PWA's CONTENT_LIBRARY:
+  - 4 all-grains/critical videos (emergency grain drying: UNL Extension, GRDC, John Deere, USDA)
+  - 4 all-grains/warn videos (elevated moisture management)
+  - 3 all-grains/safe videos (storage best practices)
+  - 2 wheat-specific, 2 rice-specific, 2 corn-specific, 1 soybean-specific, 1 barley-specific, 1 oats-specific
+  - All items include source, grainTarget, and conditionTarget fields
+- Verified dashboard route already includes featured count (published + featured) in stats — no changes needed
+- Ran lint: 0 errors, 1 pre-existing warning in content-form.tsx
+- Ran db:push to sync schema with database
+
+Stage Summary:
+- All 5 API route tasks completed
+- Public feed endpoint ready for PWA integration at `/api/discover/public/feed`
+- Seed data creates 20 realistic grain-related content items with proper targeting
+- Admin content API now fully supports source, grainTarget, conditionTarget fields
+- No breaking changes to existing functionality

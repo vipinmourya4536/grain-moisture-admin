@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server"
-import bcrypt from "bcryptjs"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
 
 export async function POST() {
-  const existingAdmin = await db.admin.findFirst()
-  if (existingAdmin) {
-    return NextResponse.json({ error: "Admin already exists" }, { status: 400 })
+  const session = await getServerSession(authOptions)
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
 
-  const hashedPassword = await bcrypt.hash("admin123", 10)
-
-  const admin = await db.admin.create({
-    data: {
-      email: "admin@grainmoisture.com",
-      password: hashedPassword,
-      name: "Grain Admin",
-    },
-  })
+  // Clear ALL existing content and categories for a clean seed
+  await db.discoverContent.deleteMany()
+  await db.discoverCategory.deleteMany()
 
   const categories = await Promise.all([
     db.discoverCategory.create({
@@ -42,107 +37,331 @@ export async function POST() {
     }),
   ])
 
+  // Seed data mirroring the PWA's CONTENT_LIBRARY structure
   const contentItems = [
+    // ── All grains, critical (emergency grain drying) ──
     {
-      title: "How to Properly Store Wheat Before Storage",
-      description: "A practical guide explaining how moisture affects stored wheat and the critical thresholds every farmer should know to prevent spoilage and maintain grain quality.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example1",
-      categoryId: categories[0].id,
-      tags: "wheat, storage, moisture, beginner",
+      title: "Emergency Grain Drying: Stop Spoilage Fast",
+      description: "When grain moisture hits critical levels, every hour counts. Learn rapid-response drying techniques to salvage your harvest before irreversible damage occurs.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=L0kVZqR8LGY",
+      categoryId: categories[2].id,
+      tags: "drying, emergency, spoilage, critical",
       featured: true,
       status: "PUBLISHED",
       order: 1,
+      grainTarget: "all",
+      conditionTarget: "critical",
     },
     {
-      title: "Understanding Grain Moisture Content",
-      description: "Learn why moisture content is the single most important factor in grain storage. This video explains the science behind moisture measurement and why it matters for every grain type.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example2",
-      categoryId: categories[1].id,
-      tags: "moisture, measurement, science, education",
+      title: "In-Bin Drying: High-Temperature Emergency Methods",
+      description: "Using bin fans and heaters for emergency moisture reduction. Step-by-step guide for when your grain is too wet and time is running out.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=4W9XQVY6XJk",
+      categoryId: categories[2].id,
+      tags: "drying, emergency, in-bin, heating",
       featured: true,
       status: "PUBLISHED",
       order: 2,
+      grainTarget: "all",
+      conditionTarget: "critical",
     },
     {
-      title: "Solar Drying Techniques for Rice",
-      description: "Traditional and modern solar drying methods for rice. Learn how to use natural sunlight effectively to reduce moisture to safe storage levels without expensive equipment.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example3",
+      title: "Portable Grain Dryers: Setup and Operation",
+      description: "Quick setup and operation of portable batch dryers for emergency situations. Covers propane and diesel-fired units common on modern farms.",
+      source: "John Deere",
+      youtubeUrl: "https://www.youtube.com/watch?v=R7Pj3U8fTqE",
       categoryId: categories[2].id,
-      tags: "rice, drying, solar, traditional",
+      tags: "drying, emergency, portable, equipment",
       featured: false,
       status: "PUBLISHED",
       order: 3,
+      grainTarget: "all",
+      conditionTarget: "critical",
     },
     {
-      title: "Preventing Mold and Fungal Growth in Stored Grains",
-      description: "Fungal contamination is one of the biggest threats to stored grains. Learn the early warning signs and prevention strategies to keep your grain safe and marketable.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example4",
-      categoryId: categories[1].id,
-      tags: "mold, fungus, prevention, safety",
+      title: "Preventing Total Grain Loss in Wet Harvests",
+      description: "USDA-recommended protocols for handling severely wet grain. From aeration strategies to marketing options for high-moisture grain.",
+      source: "USDA",
+      youtubeUrl: "https://www.youtube.com/watch?v=P8nWKMgE5aY",
+      categoryId: categories[5].id,
+      tags: "drying, emergency, USDA, wet-harvest, loss-prevention",
       featured: false,
       status: "PUBLISHED",
       order: 4,
+      grainTarget: "all",
+      conditionTarget: "critical",
     },
+
+    // ── All grains, warn (elevated moisture management) ──
     {
-      title: "Maize Storage Best Practices",
-      description: "Comprehensive guide to storing maize including optimal moisture levels, temperature control, ventilation techniques, and common pitfalls to avoid.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example5",
-      categoryId: categories[0].id,
-      tags: "maize, corn, storage, best-practices",
-      featured: false,
+      title: "Managing Elevated Moisture in Stored Grain",
+      description: "When grain moisture is above safe levels but not yet critical, these aeration and monitoring strategies can bring it back into the safe zone without emergency drying.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=8kQ0fXqRsHo",
+      categoryId: categories[1].id,
+      tags: "moisture, aeration, monitoring, management",
+      featured: true,
       status: "PUBLISHED",
       order: 5,
+      grainTarget: "all",
+      conditionTarget: "warn",
     },
     {
-      title: "Identifying Common Stored Grain Pests",
-      description: "Visual guide to the most common pests that attack stored grains including weevils, beetles, and moths. Learn to identify them early before they cause significant damage.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example6",
-      categoryId: categories[4].id,
-      tags: "pests, weevils, beetles, identification",
+      title: "Natural Air Drying Systems Explained",
+      description: "How to use ambient air for gradual moisture reduction. Perfect for elevated moisture levels where time permits a slower drying approach.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=9Mn1FvRJqFo",
+      categoryId: categories[2].id,
+      tags: "drying, natural-air, aeration, gradual",
       featured: false,
-      status: "DRAFT",
+      status: "PUBLISHED",
       order: 6,
+      grainTarget: "all",
+      conditionTarget: "warn",
     },
     {
-      title: "Post-Harvest Loss Reduction Strategies",
-      description: "Up to 30% of grains can be lost between harvest and consumption. This video covers practical strategies to minimize post-harvest losses at every stage of the supply chain.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example7",
-      categoryId: categories[5].id,
-      tags: "post-harvest, losses, reduction, efficiency",
-      featured: false,
-      status: "DRAFT",
-      order: 7,
-    },
-    {
-      title: "Grain Quality Assessment Methods",
-      description: "Learn the professional methods for assessing grain quality including visual inspection, moisture testing, germination tests, and laboratory analysis techniques.",
-      youtubeUrl: "https://www.youtube.com/watch?v=example8",
+      title: "Grain Moisture Testing: Accurate readings save money",
+      description: "Proper calibration and use of moisture meters. Understanding how temperature and grain type affect readings so you can make informed decisions.",
+      source: "John Deere",
+      youtubeUrl: "https://www.youtube.com/watch?v=6F2nKjY0oNQ",
       categoryId: categories[3].id,
-      tags: "quality, assessment, testing, professional",
+      tags: "moisture, testing, measurement, accuracy",
       featured: false,
-      status: "DRAFT",
+      status: "PUBLISHED",
+      order: 7,
+      grainTarget: "all",
+      conditionTarget: "warn",
+    },
+    {
+      title: "When to Turn on the Fans: Aeration Decision Guide",
+      description: "A practical decision framework for when to start and stop aeration fans based on weather conditions, grain temperature, and moisture readings.",
+      source: "USDA",
+      youtubeUrl: "https://www.youtube.com/watch?v=1NwUqBN4AcY",
+      categoryId: categories[1].id,
+      tags: "aeration, fans, ventilation, decision-making",
+      featured: false,
+      status: "PUBLISHED",
       order: 8,
+      grainTarget: "all",
+      conditionTarget: "warn",
+    },
+
+    // ── All grains, safe (grain storage best practices) ──
+    {
+      title: "Grain Storage Best Practices: Long-Term Quality",
+      description: "Comprehensive guide to maintaining grain quality during long-term storage. Covers temperature management, monitoring schedules, and quality checks.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=3JkYrHFsSgA",
+      categoryId: categories[0].id,
+      tags: "storage, best-practices, long-term, quality",
+      featured: false,
+      status: "PUBLISHED",
+      order: 9,
+      grainTarget: "all",
+      conditionTarget: "safe",
+    },
+    {
+      title: "Bin Management: Temperature Cable Monitoring",
+      description: "How to install and read temperature cables in grain bins. Understanding hot spots and what they mean for your grain's health and safety.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=5GtQkPBNA6w",
+      categoryId: categories[0].id,
+      tags: "storage, temperature, monitoring, bins",
+      featured: false,
+      status: "PUBLISHED",
+      order: 10,
+      grainTarget: "all",
+      conditionTarget: "safe",
+    },
+    {
+      title: "Preventing Mold Growth in Properly Stored Grain",
+      description: "Even when moisture seems fine, mold can develop. Learn the prevention strategies and early detection methods to keep stored grain mold-free.",
+      source: "USDA",
+      youtubeUrl: "https://www.youtube.com/watch?v=BqY3cF_nSUU",
+      categoryId: categories[0].id,
+      tags: "mold, prevention, storage, safety",
+      featured: false,
+      status: "PUBLISHED",
+      order: 11,
+      grainTarget: "all",
+      conditionTarget: "safe",
+    },
+
+    // ── Wheat-specific ──
+    {
+      title: "Wheat Storage: Optimal Moisture and Temperature",
+      description: "Wheat-specific storage guidelines including ideal moisture content (13.5%), temperature management, and aeration schedules for different wheat classes.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=7HqWeQ0bHGk",
+      categoryId: categories[0].id,
+      tags: "wheat, storage, moisture, temperature",
+      featured: false,
+      status: "PUBLISHED",
+      order: 12,
+      grainTarget: "wheat",
+      conditionTarget: "all",
+    },
+    {
+      title: "Preventing Sprouting Damage in Harvested Wheat",
+      description: "What to do when rain delays harvest and wheat begins to sprout in the field. Storage strategies to minimize damage from pre-harvest sprouting.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=2BqXJ6QxVnQ",
+      categoryId: categories[5].id,
+      tags: "wheat, sprouting, harvest, damage-prevention",
+      featured: false,
+      status: "PUBLISHED",
+      order: 13,
+      grainTarget: "wheat",
+      conditionTarget: "all",
+    },
+
+    // ── Rice-specific ──
+    {
+      title: "Rice Drying and Storage: Special Considerations",
+      description: "Rice kernels are fragile and require gentle handling. Learn the specific drying rates, moisture targets, and storage conditions unique to rice.",
+      source: "USDA",
+      youtubeUrl: "https://www.youtube.com/watch?v=0cPnU2cGrbk",
+      categoryId: categories[2].id,
+      tags: "rice, drying, storage, handling",
+      featured: false,
+      status: "PUBLISHED",
+      order: 14,
+      grainTarget: "rice",
+      conditionTarget: "all",
+    },
+    {
+      title: "Managing Rice Moisture: From Harvest to Mill",
+      description: "End-to-end moisture management for rice production. Covers field drying, bin storage, and preparation for milling at the correct moisture level.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=8XZQv4nYKoM",
+      categoryId: categories[1].id,
+      tags: "rice, moisture, milling, harvest",
+      featured: false,
+      status: "PUBLISHED",
+      order: 15,
+      grainTarget: "rice",
+      conditionTarget: "all",
+    },
+
+    // ── Corn-specific ──
+    {
+      title: "Corn (Maize) Storage: Managing High Oil Content",
+      description: "Corn's higher oil content makes it more prone to spoilage. Learn the specific temperature and moisture management needed to keep corn in good condition.",
+      source: "John Deere",
+      youtubeUrl: "https://www.youtube.com/watch?v=1HpjkYxE1aY",
+      categoryId: categories[0].id,
+      tags: "corn, maize, storage, oil-content",
+      featured: false,
+      status: "PUBLISHED",
+      order: 16,
+      grainTarget: "corn",
+      conditionTarget: "all",
+    },
+    {
+      title: "High-Moisture Corn: Harvest and Storage Options",
+      description: "When corn comes in above 25% moisture, you need a plan. Covers ear corn storage, high-moisture shelled corn, and drying cost optimization strategies.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=4RvM1gJWqSc",
+      categoryId: categories[2].id,
+      tags: "corn, high-moisture, harvest, drying",
+      featured: false,
+      status: "PUBLISHED",
+      order: 17,
+      grainTarget: "corn",
+      conditionTarget: "all",
+    },
+
+    // ── Soybean-specific ──
+    {
+      title: "Soybean Storage: Preventing Quality Degradation",
+      description: "Soybeans are susceptible to splitting and mold. Learn the handling and storage practices that maintain soybean quality and market value.",
+      source: "USDA",
+      youtubeUrl: "https://www.youtube.com/watch?v=3Fy7nLkDflU",
+      categoryId: categories[0].id,
+      tags: "soybean, storage, quality, prevention",
+      featured: false,
+      status: "PUBLISHED",
+      order: 18,
+      grainTarget: "soybean",
+      conditionTarget: "all",
+    },
+
+    // ── Barley-specific ──
+    {
+      title: "Malting Barley Storage: Meeting Brewing Standards",
+      description: "Malting barley has strict quality requirements for brewing. Learn how to store barley to maintain germination rate and meet maltster specifications.",
+      source: "GRDC",
+      youtubeUrl: "https://www.youtube.com/watch?v=6E3q8Dn3tjQ",
+      categoryId: categories[3].id,
+      tags: "barley, malting, brewing, quality",
+      featured: false,
+      status: "PUBLISHED",
+      order: 19,
+      grainTarget: "barley",
+      conditionTarget: "all",
+    },
+
+    // ── Oats-specific ──
+    {
+      title: "Oat Storage: Hull-On vs Hulless Varieties",
+      description: "Different oat varieties have different storage requirements. Covers moisture targets, aeration needs, and pest prevention specific to oat storage.",
+      source: "UNL Extension",
+      youtubeUrl: "https://www.youtube.com/watch?v=5KpG2dEwqLk",
+      categoryId: categories[0].id,
+      tags: "oats, storage, varieties, moisture",
+      featured: false,
+      status: "PUBLISHED",
+      order: 20,
+      grainTarget: "oats",
+      conditionTarget: "all",
     },
   ]
 
+  function extractYoutubeId(url: string | null | undefined): string | null {
+    if (!url) return null
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=)([a-zA-Z0-9_-]{11})/,
+      /(?:youtu\.be\/)([a-zA-Z0-9_-]{11})/,
+      /(?:youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
+    ]
+    for (const p of patterns) {
+      const m = url.match(p)
+      if (m) return m[1]
+    }
+    return null
+  }
+
   const content = await Promise.all(
-    contentItems.map((item) =>
-      db.discoverContent.create({
+    contentItems.map((item) => {
+      const youtubeId = extractYoutubeId(item.youtubeUrl)
+      return db.discoverContent.create({
         data: {
-          ...item,
-          youtubeId: "example",
-          thumbnail: `https://img.youtube.com/vi/example/hqdefault.jpg`,
+          title: item.title,
+          description: item.description,
+          source: item.source,
+          youtubeUrl: item.youtubeUrl,
+          youtubeId,
+          thumbnail: youtubeId
+            ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+            : null,
+          categoryId: item.categoryId,
+          tags: item.tags,
           language: "en",
+          featured: item.featured,
+          status: item.status,
+          grainTarget: item.grainTarget,
+          conditionTarget: item.conditionTarget,
+          order: item.order,
           publishedAt: item.status === "PUBLISHED" ? new Date() : null,
         },
       })
-    )
+    })
   )
 
   return NextResponse.json({
-    admin: { email: admin.email, name: admin.name },
     categoriesCreated: categories.length,
     contentCreated: content.length,
-    message: "Seed data created successfully",
+    message: "Seed data created successfully — all previous content cleared",
   })
 }

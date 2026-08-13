@@ -35,10 +35,15 @@ export async function GET(req: NextRequest) {
   const page = parseInt(searchParams.get("page") || "1")
   const limit = parseInt(searchParams.get("limit") || "20")
 
+  const grainTarget = searchParams.get("grainTarget")
+  const conditionTarget = searchParams.get("conditionTarget")
+
   const where: Record<string, unknown> = {}
   if (status && status !== "ALL") where.status = status
   if (categoryId) where.categoryId = categoryId
   if (featured === "true") where.featured = true
+  if (grainTarget) where.grainTarget = grainTarget
+  if (conditionTarget) where.conditionTarget = conditionTarget
   if (search) {
     where.OR = [
       { title: { contains: search } },
@@ -66,7 +71,7 @@ export async function POST(req: NextRequest) {
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
 
   const body = await req.json()
-  const { title, description, youtubeUrl, categoryId, tags, language, featured, status, thumbnail } = body
+  const { title, description, youtubeUrl, categoryId, tags, language, featured, status, thumbnail, source, grainTarget, conditionTarget } = body
 
   if (!title?.trim()) {
     return NextResponse.json({ error: "Title is required" }, { status: 400 })
@@ -84,6 +89,7 @@ export async function POST(req: NextRequest) {
     data: {
       title: title.trim(),
       description: description?.trim() || "",
+      source: source?.trim() || "",
       youtubeUrl: youtubeUrl?.trim() || null,
       youtubeId,
       thumbnail: finalThumbnail,
@@ -92,6 +98,8 @@ export async function POST(req: NextRequest) {
       language: language || "en",
       featured: featured === true,
       status: status || "DRAFT",
+      grainTarget: grainTarget || "all",
+      conditionTarget: conditionTarget || "all",
       order: (maxOrder?.order || 0) + 1,
       publishedAt: status === "PUBLISHED" ? new Date() : null,
     },

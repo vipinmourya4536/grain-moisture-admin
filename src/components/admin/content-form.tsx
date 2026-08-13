@@ -6,14 +6,14 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { toast } from 'sonner'
-import { Loader2, ArrowLeft } from 'lucide-react'
+import { Loader2, ArrowLeft, Eye, Youtube } from 'lucide-react'
 import { useAdminStore } from '@/stores/admin-store'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -31,9 +31,13 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
+const GRAIN_TYPES = ['all', 'wheat', 'rice', 'corn', 'barley', 'soybean', 'sorghum', 'oats', 'millet', 'other'] as const
+const CONDITION_TYPES = ['all', 'safe', 'warn', 'critical'] as const
+
 const contentSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().optional().default(''),
+  source: z.string().optional().default(''),
   youtubeUrl: z.string().optional().default(''),
   categoryId: z.string().optional().default(''),
   tags: z.string().optional().default(''),
@@ -42,6 +46,8 @@ const contentSchema = z.object({
   status: z.string().optional().default('DRAFT'),
   order: z.coerce.number().int().min(0).optional().default(0),
   thumbnail: z.string().optional().default(''),
+  grainTarget: z.string().optional().default('all'),
+  conditionTarget: z.string().optional().default('all'),
 })
 
 type ContentFormValues = z.infer<typeof contentSchema>
@@ -55,6 +61,7 @@ interface ContentItem {
   id: string
   title: string
   description: string
+  source: string
   youtubeUrl: string | null
   categoryId: string | null
   tags: string
@@ -63,6 +70,8 @@ interface ContentItem {
   status: string
   order: number
   thumbnail: string | null
+  grainTarget: string
+  conditionTarget: string
   category: { id: string; name: string } | null
 }
 
@@ -101,6 +110,7 @@ export function ContentForm() {
     defaultValues: {
       title: '',
       description: '',
+      source: '',
       youtubeUrl: '',
       categoryId: '',
       tags: '',
@@ -109,6 +119,8 @@ export function ContentForm() {
       status: 'DRAFT',
       order: 0,
       thumbnail: '',
+      grainTarget: 'all',
+      conditionTarget: 'all',
     },
   })
 
@@ -117,6 +129,7 @@ export function ContentForm() {
       form.reset({
         title: existingContent.title,
         description: existingContent.description || '',
+        source: existingContent.source || '',
         youtubeUrl: existingContent.youtubeUrl || '',
         categoryId: existingContent.categoryId || '',
         tags: existingContent.tags || '',
@@ -125,6 +138,8 @@ export function ContentForm() {
         status: existingContent.status,
         order: existingContent.order,
         thumbnail: existingContent.thumbnail || '',
+        grainTarget: existingContent.grainTarget || 'all',
+        conditionTarget: existingContent.conditionTarget || 'all',
       })
     }
   }, [existingContent, form])
@@ -134,6 +149,7 @@ export function ContentForm() {
       const body = {
         title: values.title,
         description: values.description,
+        source: values.source,
         youtubeUrl: values.youtubeUrl || null,
         categoryId: values.categoryId || null,
         tags: values.tags,
@@ -142,6 +158,8 @@ export function ContentForm() {
         status: values.status,
         order: values.order,
         thumbnail: values.thumbnail || null,
+        grainTarget: values.grainTarget,
+        conditionTarget: values.conditionTarget,
       }
 
       if (isEditing && editingContentId) {
@@ -183,6 +201,7 @@ export function ContentForm() {
 
   const watchedYoutubeUrl = form.watch('youtubeUrl')
   const youtubeId = useMemo(() => extractYoutubeId(watchedYoutubeUrl), [watchedYoutubeUrl])
+  const watchedStatus = form.watch('status')
 
   if (isEditing && isLoadingContent) {
     return (
@@ -208,16 +227,18 @@ export function ContentForm() {
             {isEditing ? 'Edit Content' : 'Add Content'}
           </h2>
           <p className="text-sm text-amber-700/70 mt-1">
-            {isEditing ? 'Update your content details' : 'Create a new content item'}
+            {isEditing ? 'Update your content details' : 'Create a new content item for the PWA Discover feed'}
           </p>
         </div>
       </div>
 
       <Form {...form}>
         <form onSubmit={form.handleSubmit((v) => saveMutation.mutate(v))} className="space-y-6">
+          {/* Basic Information */}
           <Card className="gap-4">
             <CardHeader>
               <CardTitle className="text-amber-900">Basic Information</CardTitle>
+              <CardDescription>This data maps directly to the PWA Discover card fields</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <FormField
@@ -227,8 +248,24 @@ export function ContentForm() {
                   <FormItem>
                     <FormLabel>Title *</FormLabel>
                     <FormControl>
-                      <Input placeholder="Content title" {...field} />
+                      <Input placeholder="Grain Drying Basics – University of Nebraska" {...field} />
                     </FormControl>
+                    <FormDescription>Displayed as the video title on the PWA</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="source"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Source / Channel</FormLabel>
+                    <FormControl>
+                      <Input placeholder="UNL Extension, GRDC, John Deere, USDA..." {...field} />
+                    </FormControl>
+                    <FormDescription>Channel or publisher name shown as a badge on the PWA card</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -239,14 +276,15 @@ export function ContentForm() {
                 name="description"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Description</FormLabel>
+                    <FormLabel>Why this is recommended</FormLabel>
                     <FormControl>
                       <Textarea
-                        placeholder="Brief description of the content"
+                        placeholder="Explain why this video is relevant for the user's current grain condition..."
                         rows={3}
                         {...field}
                       />
                     </FormControl>
+                    <FormDescription>This maps to the &quot;why&quot; text on the PWA Discover card</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -259,12 +297,26 @@ export function ContentForm() {
                   <FormItem>
                     <FormLabel>YouTube URL</FormLabel>
                     <FormControl>
-                      <Input placeholder="https://youtube.com/watch?v=..." {...field} />
+                      <div className="relative">
+                        <Youtube className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-red-500" />
+                        <Input placeholder="https://youtube.com/watch?v=..." className="pl-10" {...field} />
+                      </div>
                     </FormControl>
                     {youtubeId && (
                       <FormDescription>
-                        Detected YouTube ID:{' '}
-                        <span className="font-mono text-amber-700">{youtubeId}</span>
+                        Detected ID: <code className="bg-amber-50 px-1.5 py-0.5 rounded text-amber-700 font-mono text-xs">{youtubeId}</code>
+                        {youtubeId && (
+                          <span className="ml-2">
+                            <a
+                              href={`https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-amber-700 hover:text-amber-900"
+                            >
+                              <Eye className="h-3 w-3" /> Preview thumbnail
+                            </a>
+                          </span>
+                        )}
                       </FormDescription>
                     )}
                     <FormMessage />
@@ -277,13 +329,11 @@ export function ContentForm() {
                 name="thumbnail"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Thumbnail URL</FormLabel>
+                    <FormLabel>Custom Thumbnail URL</FormLabel>
                     <FormControl>
                       <Input placeholder="Auto-filled from YouTube if empty" {...field} />
                     </FormControl>
-                    <FormDescription>
-                      Leave empty to auto-generate from YouTube thumbnail
-                    </FormDescription>
+                    <FormDescription>Override the YouTube auto-generated thumbnail (not recommended)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -291,6 +341,70 @@ export function ContentForm() {
             </CardContent>
           </Card>
 
+          {/* PWA Targeting */}
+          <Card className="gap-4">
+            <CardHeader>
+              <CardTitle className="text-amber-900">PWA Targeting</CardTitle>
+              <CardDescription>Control which grain types and risk conditions see this content in the PWA</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  control={form.control}
+                  name="grainTarget"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Target Grain</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {GRAIN_TYPES.map((g) => (
+                            <SelectItem key={g} value={g}>
+                              {g === 'all' ? 'All Grains (universal)' : g.charAt(0).toUpperCase() + g.slice(1)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>PWA users with this grain selected will see this content</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="conditionTarget"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Target Condition</FormLabel>
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {CONDITION_TYPES.map((c) => (
+                            <SelectItem key={c} value={c}>
+                              {c === 'all' ? 'All Conditions (universal)' : c.charAt(0).toUpperCase() + c.slice(1)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>Show when PWA risk state matches this condition</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Organization */}
           <Card className="gap-4">
             <CardHeader>
               <CardTitle className="text-amber-900">Organization</CardTitle>
@@ -331,7 +445,7 @@ export function ContentForm() {
                     <FormControl>
                       <Input placeholder="Comma-separated tags" {...field} />
                     </FormControl>
-                    <FormDescription>e.g. moisture, grain, storage, wheat</FormDescription>
+                    <FormDescription>e.g. drying, emergency, wheat, storage</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -368,6 +482,7 @@ export function ContentForm() {
             </CardContent>
           </Card>
 
+          {/* Publishing */}
           <Card className="gap-4">
             <CardHeader>
               <CardTitle className="text-amber-900">Publishing</CardTitle>
@@ -391,6 +506,13 @@ export function ContentForm() {
                         <SelectItem value="ARCHIVED">Archived</SelectItem>
                       </SelectContent>
                     </Select>
+                    <FormDescription>
+                      {watchedStatus === 'PUBLISHED'
+                        ? 'Content will be visible in the PWA Discover feed'
+                        : watchedStatus === 'DRAFT'
+                          ? 'Content is saved but not visible in the PWA'
+                          : 'Content is archived and hidden from the PWA'}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
@@ -404,7 +526,7 @@ export function ContentForm() {
                     <div className="space-y-0.5">
                       <FormLabel className="text-base">Featured</FormLabel>
                       <FormDescription>
-                        Mark this content as featured/highlighted
+                        Featured content appears first in the PWA feed
                       </FormDescription>
                     </div>
                     <FormControl>
@@ -426,7 +548,7 @@ export function ContentForm() {
                     <FormControl>
                       <Input type="number" min={0} {...field} />
                     </FormControl>
-                    <FormDescription>Lower numbers appear first</FormDescription>
+                    <FormDescription>Lower numbers appear first (within same priority)</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

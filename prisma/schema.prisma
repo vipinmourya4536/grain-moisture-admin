@@ -31,20 +31,23 @@ model DiscoverCategory {
 }
 
 model DiscoverContent {
-  id           String   @id @default(cuid())
-  title        String
-  description  String   @default("")
-  thumbnail    String?
-  youtubeUrl   String?
-  youtubeId    String?
-  categoryId   String?
-  category     DiscoverCategory? @relation(fields: [categoryId], references: [id])
-  tags         String   @default("")
-  language     String   @default("en")
-  featured     Boolean  @default(false)
-  status       String   @default("DRAFT")
-  order        Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  publishedAt  DateTime?
+  id             String   @id @default(cuid())
+  title          String
+   description   String   @default("")
+  source         String   @default("")
+  thumbnail      String?
+  youtubeUrl     String?
+  youtubeId      String?
+  categoryId     String?
+  category       DiscoverCategory? @relation(fields: [categoryId], references: [id])
+  tags           String   @default("")
+  language       String   @default("en")
+  featured       Boolean  @default(false)
+  status         String   @default("DRAFT")
+  order          Int      @default(0)
+  grainTarget    String   @default("all")
+  conditionTarget String   @default("all")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  publishedAt    DateTime?
 }

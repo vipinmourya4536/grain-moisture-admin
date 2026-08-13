@@ -49,7 +49,7 @@ export async function PUT(
 
   const { id } = await params
   const body = await req.json()
-  const { title, description, youtubeUrl, categoryId, tags, language, featured, status, thumbnail } = body
+  const { title, description, youtubeUrl, categoryId, tags, language, featured, status, thumbnail, source, grainTarget, conditionTarget } = body
 
   const existing = await db.discoverContent.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 })
@@ -64,6 +64,7 @@ export async function PUT(
     data: {
       ...(title !== undefined && { title: title.trim() }),
       ...(description !== undefined && { description: description?.trim() || "" }),
+      ...(source !== undefined && { source: source?.trim() || "" }),
       ...(youtubeUrl !== undefined && { youtubeUrl: youtubeUrl?.trim() || null }),
       youtubeId: youtubeId !== null ? youtubeId : existing.youtubeId,
       ...(thumbnail !== undefined && { thumbnail: finalThumbnail }),
@@ -72,6 +73,8 @@ export async function PUT(
       ...(language !== undefined && { language: language || "en" }),
       ...(featured !== undefined && { featured: featured === true }),
       ...(status !== undefined && { status: status || "DRAFT" }),
+      ...(grainTarget !== undefined && { grainTarget: grainTarget || "all" }),
+      ...(conditionTarget !== undefined && { conditionTarget: conditionTarget || "all" }),
       publishedAt: !wasPublished && willBePublished ? new Date() : existing.publishedAt,
     },
     include: { category: true },
